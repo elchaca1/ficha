@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expediente Clínico — Neurorrehabilitación Geriátrica | FisioEnCasa</title>
+
+  <!-- Tipografía clínica limpia -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Iconos Lucide -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    /* Configuración base en modo claro clínico */
+    :root {
+      color-scheme: light;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: rgba(2, 132, 199, 0.15);
+    }
+
+    /* Mejoras táctiles para iPhone / iPad */
+    button, a, input, select, textarea {
+      touch-action: manipulation;
+    }
+
+    /* Ocultar scrollbars en barra horizontal de pestañas manteniendo el scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Pestaña activa */
+    .tab-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+      box-shadow: 0 1px 2px rgba(2, 132, 199, 0.25);
+    }
+
+    /* Estilo de impresión / PDF */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11pt;
+      }
+      .tab-panel {
+        display: block !important;
+        page-break-inside: avoid;
+        margin-bottom: 18px;
+      }
+      .print-card {
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      input, select, textarea {
+        border: 1px solid #e2e8f0 !important;
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Barra de notificación no intrusiva (reemplaza alert/confirm) -->
+  <div id="toast-banner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm w-auto no-print" role="status" aria-live="polite">
+    <div id="toast-inner" class="flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium bg-slate-900 text-white border-slate-700">
+      <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+      <span id="toast-text">Guardado correctamente.</span>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO CLÍNICO SUPERIOR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <!-- Barra superior de acceso a FisioEnCasa -->
+    <div class="bg-slate-900 text-slate-100 text-xs no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 font-semibold text-sky-300">
+            <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+            <span>FisioEnCasa — Lima, Perú</span>
+          </span>
+          <span class="text-slate-500 hidden sm:inline">|</span>
+          <span class="text-slate-300 hidden md:inline">Neurorrehabilitación Geriátrica a Domicilio</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="https://fisioencasa.vercel.app/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-semibold transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Abrir fisioencasa.vercel.app</span>
+          </a>
+          <button type="button" onclick="openFisioWebModal(event)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium transition">
+            <i data-lucide="panel-top-open" class="w-3.5 h-3.5"></i>
+            <span>Acceso Web</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra principal de acciones y estado de guardado -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <i data-lucide="activity" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+                Expediente Clínico de Neurorrehabilitación
+              </h1>
+              <span id="save-status-badge" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Guardado local activo
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">
+              Paciente 78 años · Equipo Multidisciplinario (Fisioterapia Neurológica, Respiratoria, Medicina Física, Neurología y Geriatría)
+            </p>
+          </div>
+        </div>
+
+        <!-- Botones de gestión de datos y exportación -->
+        <div class="flex items-center gap-2 flex-wrap no-print">
+          <button type="button" onclick="loadBasePatientData()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition" title="Restaurar datos clínicos iniciales del paciente de 78 años">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Cargar Datos Base</span>
+          </button>
+
+          <button type="button" onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition" title="Exportar respaldo JSON para pasar entre PC e iPhone">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Exportar JSON</span>
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer" title="Importar archivo de respaldo JSON">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Importar JSON</span>
+            <input type="file" id="import-json-input" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+          </label>
+
+          <button type="button" onclick="downloadStandaloneHTML()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition" title="Descargar copia del archivo index.html para subir a Vercel">
+            <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+            <span>Descargar index.html</span>
+          </button>
+
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>PDF / Imprimir</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegación por pestañas -->
+      <nav aria-label="Secciones del expediente" class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar no-print">
+        <button type="button" onclick="switchTab('tab-ficha')" id="btn-tab-ficha" class="tab-btn active whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span>1. Ficha y Antecedentes</span>
+        </button>
+
+        <button type="button" onclick="switchTab('tab-seguridad')" id="btn-tab-seguridad" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="heart-pulse" class="w-4 h-4"></i>
+          <span>2. Semáforo y Vitales</span>
+        </button>
+
+        <button type="button" onclick="switchTab('tab-evaluacion')" id="btn-tab-evaluacion" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>3. Evaluación y Escalas</span>
+        </button>
+
+        <button type="button" onclick="switchTab('tab-plan')" id="btn-tab-plan" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>4. Plan Multidisciplinario</span>
+        </button>
+
+        <button type="button" onclick="switchTab('tab-soap')" id="btn-tab-soap" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+          <span>5. Sesiones SOAP y Asistente</span>
+        </button>
+
+        <button type="button" onclick="openReportGenerator()" id="btn-tab-informes" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 text-teal-800 bg-teal-50 border border-teal-200 hover:bg-teal-100 transition">
+          <i data-lucide="file-output" class="w-4 h-4"></i>
+          <span>6. Generador de Informes</span>
+        </button>
+
+        <a href="https://fisioencasa.vercel.app/" target="_blank" rel="noopener noreferrer" id="btn-tab-fisioencasa" class="whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 text-indigo-800 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          <span>FisioEnCasa (Web)</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Modal informativo para acceso web a FisioEnCasa -->
+  <div id="fisio-web-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 no-print" onclick="if(event.target===this) closeFisioWebModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="globe" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">FisioEnCasa — Sitio Oficial</h3>
+            <p class="text-xs text-slate-500">https://fisioencasa.vercel.app/</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeFisioWebModal()" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition" aria-label="Cerrar ventana">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 text-xs sm:text-sm text-slate-600 space-y-3 leading-relaxed">
+        <p>
+          Por políticas de seguridad de Vercel y de los navegadores modernos, los sitios externos suelen bloquear la carga dentro de marcos incrustados.
+        </p>
+        <p>
+          Al abrir <strong>fisioencasa.vercel.app</strong> en una pestaña independiente, mantienes este expediente clínico abierto sin interrupciones ni bloqueos de carga.
+        </p>
+        <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onclick="closeFisioWebModal()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition">
+            Cerrar
+          </button>
+          <a href="https://fisioencasa.vercel.app/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>Abrir en Nueva Pestaña</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Aviso obligatorio sobre fuente familiar vs. hallazgos fisioterapéuticos confirmados -->
+    <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-start gap-3 print-card" role="note">
+      <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+      </div>
+      <div class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+        <p class="font-bold">
+          IMPORTANTE — FUENTE DE INFORMACIÓN Y VALIDACIÓN CLÍNICA:
+        </p>
+        <p class="mt-0.5">
+          Los datos iniciales cargados proceden de información proporcionada por familiares. <strong>No deben considerarse hallazgos confirmados de una evaluación fisioterapéutica</strong> hasta ser verificados directamente en la valoración presencial, respetando siempre las indicaciones del médico tratante y la estabilidad clínica del paciente.
+        </p>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 1: FICHA Y ANTECEDENTES                                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-ficha" class="tab-panel space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Datos Generales y Estado de Verificación</h2>
+            <p class="text-xs text-slate-500">Registro editable del paciente adulto mayor y contexto de atención domiciliaria</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 w-fit">
+            <i data-lucide="info" class="w-3.5 h-3.5"></i>
+            <span id="verification-badge-text">Reporte de Familiares / Pendiente de Verificación Clínica</span>
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre / Iniciales del Paciente</label>
+            <input type="text" data-field="patientName" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Edad (años)</label>
+            <input type="number" data-field="patientAge" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fuente / Nivel de Confirmación</label>
+            <select data-field="infoSourceStatus" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Reporte de Familiares / Pendiente de Verificación Clínica">Reporte de Familiares / Pendiente de Verificación Clínica</option>
+              <option value="Parcialmente Confirmado en Evaluación Presencial">Parcialmente Confirmado en Evaluación Presencial</option>
+              <option value="Confirmado por Evaluación Fisioterapéutica y Epicrisis">Confirmado por Evaluación Fisioterapéutica y Epicrisis</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Distrito / Modalidad</label>
+            <input type="text" data-field="locationModality" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Médico Tratante / Especialidad</label>
+            <input type="text" data-field="attendingPhysician" onchange="handleFieldChange()" placeholder="Ej. Neurología / Medicina Interna / Geriatría" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fisioterapeuta a Cargo</label>
+            <input type="text" data-field="physiotherapist" onchange="handleFieldChange()" placeholder="Nombre y N° de colegiatura" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cuidador Principal / Informante</label>
+            <input type="text" data-field="caregiverInfo" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dieta / Alimentación Actual</label>
+            <input type="text" data-field="currentDiet" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Antecedentes y evolución comunicados por familiares -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+            <i data-lucide="file-text" class="w-5 h-5 text-sky-600"></i>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Antecedentes y Evolución Reciente (Comunicados por Familiares)</h3>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Antecedentes Neurológicos, Vasculares y Complicaciones Médicas</label>
+            <textarea rows="8" data-field="medicalHistory" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Medicación Actual Reportada y Precauciones</label>
+            <textarea rows="3" data-field="currentMedications" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+          </div>
+        </div>
+
+        <!-- Estado neurológico, motor, funcional y alimentación -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+            <i data-lucide="brain" class="w-5 h-5 text-sky-600"></i>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Estado Neurológico, Funcional y Alimentación (Descrito por Familiares)</h3>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Estado Cognitivo, Comunicación, Control de Tronco y Movilidad</label>
+            <textarea rows="7" data-field="neuroFunctionalDescription" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Alimentación, Deglución y Continencia (Pendiente de Validación)</label>
+            <textarea rows="4" data-field="feedingAndContinence" onchange="handleFieldChange()" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 2: SEMÁFORO Y VITALES                                        -->
+    <!-- ===================================================================== -->
+    <section id="tab-seguridad" class="tab-panel hidden space-y-6">
+      <!-- Semáforo de seguridad clínica -->
+      <div id="safety-traffic-card" class="rounded-2xl border p-5 sm:p-6 transition print-card bg-emerald-50 border-emerald-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div id="safety-icon-box" class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <i id="safety-icon" data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span id="safety-level-badge" class="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-200/80 text-emerald-950 mb-1">
+                VERDE — ESTABILIDAD CLÍNICA INICIAL
+              </span>
+              <h2 id="safety-title" class="text-base sm:text-lg font-bold text-slate-900">
+                Parámetros dentro de rango para valoración cautelosa
+              </h2>
+              <p id="safety-summary" class="text-xs sm:text-sm text-slate-700 mt-0.5">
+                Verifique siempre el estado neurológico y consulte al médico tratante ante antecedentes de sepsis, neumonía y HSA.
+              </p>
+            </div>
+          </div>
+        </div>
+        <ul id="safety-reasons" class="mt-4 space-y-1.5 text-xs sm:text-sm text-slate-800 list-disc pl-5"></ul>
+      </div>
+
+      <!-- Registro de constantes vitales y estado pre-sesión -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 pb-3 mb-4 border-b border-slate-100">
+          Constantes Vitales y Parámetros Pre-Intervención
+        </h3>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">PA Sistólica (mmHg)</label>
+            <input type="number" data-vital="sbp" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">PA Diastólica (mmHg)</label>
+            <input type="number" data-vital="dbp" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Frecuencia Cardíaca (lpm)</label>
+            <input type="number" data-vital="hr" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Saturación O₂ (%)</label>
+            <input type="number" data-vital="spo2" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Frecuencia Respiratoria (rpm)</label>
+            <input type="number" data-vital="rr" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Temperatura (°C)</label>
+            <input type="number" step="0.1" data-vital="temp" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Glucemia Capilar (mg/dL)</label>
+            <input type="number" data-vital="glucose" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Disnea Borg Modificada (0-10)</label>
+            <input type="number" step="0.5" min="0" max="10" data-vital="borg" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Estado de Conciencia / Alerta Observado</label>
+            <select data-vital="alertness" onchange="handleVitalChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="alerta_fluctuante">Despierto con confusión / desorientación fluctuante (reportado)</option>
+              <option value="alerta_orientado">Alerta y colaborador con órdenes sencillas</option>
+              <option value="somnoliento_nuevo">Somnolencia nueva o empeoramiento agudo del nivel de conciencia</option>
+              <option value="agitacion_severa">Agitación severa o déficit neurológico focal nuevo</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Suplementación de O₂ / Observaciones Respiratorias</label>
+            <input type="text" data-vital="o2Notes" onchange="handleVitalChange()" placeholder="Ej. Aire ambiental o cánula nasal a X L/min" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 3: EVALUACIÓN Y ESCALAS                                       -->
+    <!-- ===================================================================== -->
+    <section id="tab-evaluacion" class="tab-panel hidden space-y-6">
+      <!-- Calculadoras de Índice de Barthel y Escala de Braden -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Índice de Barthel -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Índice de Barthel (0–100 pts)</h3>
+              <p id="barthel-interpretation" class="text-xs font-semibold text-sky-700 mt-0.5">5 / 100 pts — Dependencia Total (Estimación Preliminar)</p>
+            </div>
+            <span id="barthel-score-pill" class="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-sm font-bold">5/100</span>
+          </div>
+
+          <div id="barthel-items" class="space-y-2.5 text-xs sm:text-sm"></div>
+        </div>
+
+        <!-- Escala de Braden -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Escala de Braden — Riesgo de UPP (6–23 pts)</h3>
+              <p id="braden-interpretation" class="text-xs font-semibold text-amber-800 mt-0.5">11 / 23 pts — Alto Riesgo de Úlcera por Presión (Preliminar)</p>
+            </div>
+            <span id="braden-score-pill" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-sm font-bold">11/23</span>
+          </div>
+
+          <div id="braden-items" class="space-y-2.5 text-xs sm:text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Evaluación neurológica, motora, tono (Ashworth) y respiratoria -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-5">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
+          Hallazgos Fisioterapéuticos Confirmados (Completar en Visita Presencial)
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Control Cefálico y de Tronco Confirmado</label>
+            <textarea rows="4" data-eval="trunkControl" onchange="handleEvalChange()" placeholder="Registrar control postural en decúbito, prono/lateral y tolerancia a sedestación asistida..." class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tono Muscular (Ashworth Modificada) y Fuerza (MRC)</label>
+            <textarea rows="4" data-eval="toneAndStrength" onchange="handleEvalChange()" placeholder="Registrar respuesta motora voluntaria vs. espontánea en las 4 extremidades, pinza/cuchara y tono..." class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Evaluación Respiratoria y Deglución (Coordinación)</label>
+            <textarea rows="4" data-eval="respiratoryAndSwallow" onchange="handleEvalChange()" placeholder="Patrón ventilatorio, expansión torácica, tos, secreciones y coordinación con médico/fonoaudiología..." class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 4: PLAN MULTIDISCIPLINARIO                                    -->
+    <!-- ===================================================================== -->
+    <section id="tab-plan" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="footprints" class="w-5 h-5 text-sky-600"></i>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Fisioterapia Neurológica</h3>
+          </div>
+          <textarea rows="5" data-plan="neuroPT" onchange="handlePlanChange()" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed"></textarea>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="wind" class="w-5 h-5 text-sky-600"></i>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Fisioterapia Respiratoria</h3>
+          </div>
+          <textarea rows="5" data-plan="respPT" onchange="handlePlanChange()" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed"></textarea>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="stethoscope" class="w-5 h-5 text-sky-600"></i>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Medicina Física, Neurología y Geriatría</h3>
+          </div>
+          <textarea rows="5" data-plan="medGeriatrics" onchange="handlePlanChange()" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed"></textarea>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="home" class="w-5 h-5 text-sky-600"></i>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Capacitación Familiar y Entorno Domiciliario</h3>
+          </div>
+          <textarea rows="5" data-plan="familyCare" onchange="handlePlanChange()" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 5: SESIONES SOAP Y ASISTENTE                                  -->
+    <!-- ===================================================================== -->
+    <section id="tab-soap" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Columna izquierda y central: Nueva Nota SOAP e historial -->
+        <div class="lg:col-span-2 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Nueva Nota Evolutiva SOAP</h3>
+              <input type="date" id="soap-date" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">S — Subjetivo (Familia / Paciente)</label>
+                <textarea id="soap-s" rows="3" placeholder="Reporte de descanso, alerta, tolerancia a dieta líquida, molestias..." class="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">O — Objetivo (Signos Vitales y Examen Físico)</label>
+                <textarea id="soap-o" rows="3" placeholder="PA, FC, SatO2, respuesta a órdenes, control de tronco, extremidades..." class="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">A — Análisis / Evaluación Clínica</label>
+                <textarea id="soap-a" rows="3" placeholder="Interpretación funcional, precauciones activas, fatiga o tolerancia..." class="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">P — Plan de Intervención y Pautas</label>
+                <textarea id="soap-p" rows="3" placeholder="Ejercicios realizados, posturas, pautas a cuidadores, interconsulta..." class="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm"></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" onclick="addSoapNote()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold transition">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Guardar Sesión SOAP</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Historial de sesiones -->
+          <div class="space-y-3" id="soap-history-container"></div>
+        </div>
+
+        <!-- Columna derecha: Asistente clínico de alertas -->
+        <aside class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs print-card space-y-4 h-fit">
+          <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+            <i data-lucide="sparkles" class="w-5 h-5 text-sky-600"></i>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Asistente Clínico del Caso</h3>
+          </div>
+          <div id="clinical-assistant-alerts" class="space-y-3 text-xs sm:text-sm"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 6: GENERADOR DE INFORMES                                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-informes" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs print-card space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Generador de Informes Clínicos</h2>
+            <p class="text-xs text-slate-500">Redacción automática editable para médico tratante, familia o resumen rápido</p>
+          </div>
+
+          <!-- Selector de tipo de informe -->
+          <div class="flex items-center gap-2 flex-wrap no-print">
+            <button type="button" onclick="setReportType('medico')" id="rep-btn-medico" class="px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 text-white transition">
+              Informe Médico
+            </button>
+            <button type="button" onclick="setReportType('familia')" id="rep-btn-familia" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              Informe Familiar
+            </button>
+            <button type="button" onclick="setReportType('whatsapp')" id="rep-btn-whatsapp" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              Resumen WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <!-- Metadatos editables del informe -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fisioterapeuta / Firma</label>
+            <input type="text" data-reportmeta="authorName" onchange="handleReportMetaChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">N° Colegiatura / Habilitación</label>
+            <input type="text" data-reportmeta="licenseCode" onchange="handleReportMetaChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dirigido a</label>
+            <input type="text" data-reportmeta="recipient" onchange="handleReportMetaChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Emisión</label>
+            <input type="date" data-reportmeta="issueDate" onchange="handleReportMetaChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" />
+          </div>
+        </div>
+
+        <!-- Área editable del texto generado -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Texto del Informe (Editable antes de copiar o descargar)</label>
+            <button type="button" onclick="generateReportContent(true)" class="text-xs font-semibold text-sky-600 hover:underline no-print">
+              Regenerar desde expediente
+            </button>
+          </div>
+          <textarea id="generated-report-text" rows="16" class="w-full rounded-xl border border-slate-300 p-4 text-xs sm:text-sm leading-relaxed font-mono bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+        </div>
+
+        <!-- Acciones del informe -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 no-print">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="copyReportText()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>Copiar Texto</span>
+            </button>
+
+            <button type="button" onclick="downloadReportFile('txt')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span>Descargar .TXT</span>
+            </button>
+
+            <button type="button" onclick="downloadReportFile('doc')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="file-type" class="w-4 h-4"></i>
+              <span>Descargar .DOC</span>
+            </button>
+          </div>
+
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Imprimir / Guardar PDF</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PIE DE PÁGINA CLÍNICO -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 text-xs text-slate-500 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>
+        Expediente Clínico de Neurorrehabilitación Geriátrica ·
+        <a href="https://fisioencasa.vercel.app/" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:underline font-medium">FisioEnCasa</a>
+      </p>
+      <p>Almacenamiento 100% privado en dispositivo local · Compatible con Vercel e iPhone</p>
+    </div>
+  </footer>
+
+  <script>
+    // Clave única en localStorage para persistencia local y portabilidad
+    const STORAGE_KEY = 'fisioencasa_neuro_geriatric_record_v1';
+
+    // Definición de ítems del Índice de Barthel
+    const BARTHEL_ITEMS = [
+      {
+        key: 'feeding',
+        label: 'Alimentación (reporte preliminar: cuchara y servilleta lentamente)',
+        options: [
+          { pts: 0, text: '0 pts — Dependiente / no logra alimentarse' },
+          { pts: 5, text: '5 pts — Necesita ayuda (cortar, acercar, supervisión o lentitud marcada)' },
+          { pts: 10, text: '10 pts — Independiente' }
+        ]
+      },
+      {
+        key: 'bathing',
+        label: 'Baño / Aseo',
+        options: [
+          { pts: 0, text: '0 pts — Dependiente' },
+          { pts: 5, text: '5 pts — Independiente (entra y sale solo)' }
+        ]
+      },
+      {
+        key: 'grooming',
+        label: 'Arreglo personal (cara, cabello, dientes, afeitado)',
+        options: [
+          { pts: 0, text: '0 pts — Necesita ayuda' },
+          { pts: 5, text: '5 pts — Independiente' }
+        ]
+      },
+      {
+        key: 'dressing',
+        label: 'Vestido',
+        options: [
+          { pts: 0, text: '0 pts — Dependiente' },
+          { pts: 5, text: '5 pts — Necesita ayuda pero realiza al menos la mitad' },
+          { pts: 10, text: '10 pts — Independiente' }
+        ]
+      },
+      {
+        key: 'bowels',
+        label: 'Control intestinal / Deposiciones (reporte: usa pañal)',
+        options: [
+          { pts: 0, text: '0 pts — Incontinente / usa pañal o requiere enema' },
+          { pts: 5, text: '5 pts — Episodios ocasionales de incontinencia' },
+          { pts: 10, text: '10 pts — Continente' }
+        ]
+      },
+      {
+        key: 'bladder',
+        label: 'Control urinario / Micción (reporte: usa pañal, no anticipa)',
+        options: [
+          { pts: 0, text: '0 pts — Incontinente / usa pañal o sonda sin control' },
+          { pts: 5, text: '5 pts — Episodios ocasionales (máx. 1/24h)' },
+          { pts: 10, text: '10 pts — Continente' }
+        ]
+      },
+      {
+        key: 'toilet',
+        label: 'Uso del retrete',
+        options: [
+          { pts: 0, text: '0 pts — Dependiente' },
+          { pts: 5, text: '5 pts — Necesita algo de ayuda' },
+          { pts: 10, text: '10 pts — Independiente' }
+        ]
+      },
+      {
+        key: 'transfers',
+        label: 'Traslados (cama - sillón) (reporte: sin sedestación colaboradora)',
+        options: [
+          { pts: 0, text: '0 pts — Incapaz / sin equilibrio sentado' },
+          { pts: 5, text: '5 pts — Gran ayuda física (1-2 personas)' },
+          { pts: 10, text: '10 pts — Mínima ayuda / supervisión' },
+          { pts: 15, text: '15 pts — Independiente' }
+        ]
+      },
+      {
+        key: 'mobility',
+        label: 'Deambulación',
+        options: [
+          { pts: 0, text: '0 pts — Inmóvil' },
+          { pts: 5, text: '5 pts — Independiente en silla de ruedas' },
+          { pts: 10, text: '10 pts — Camina con ayuda de 1 persona' },
+          { pts: 15, text: '15 pts — Independiente (puede usar ayuda técnica)' }
+        ]
+      },
+      {
+        key: 'stairs',
+        label: 'Subir y bajar escaleras',
+        options: [
+          { pts: 0, text: '0 pts — Incapaz' },
+          { pts: 5, text: '5 pts — Necesita ayuda / supervisión' },
+          { pts: 10, text: '10 pts — Independiente' }
+        ]
+      }
+    ];
+
+    // Definición de ítems de la Escala de Braden
+    const BRADEN_ITEMS = [
+      {
+        key: 'sensory',
+        label: 'Percepción sensorial',
+        options: [
+          { pts: 1, text: '1 pt — Completamente limitada' },
+          { pts: 2, text: '2 pts — Muy limitada' },
+          { pts: 3, text: '3 pts — Ligeramente limitada' },
+          { pts: 4, text: '4 pts — Sin limitación' }
+        ]
+      },
+      {
+        key: 'moisture',
+        label: 'Humedad (reporte: pañal, comunica incomodidad al mojarse)',
+        options: [
+          { pts: 1, text: '1 pt — Constantemente húmeda' },
+          { pts: 2, text: '2 pts — A menudo húmeda' },
+          { pts: 3, text: '3 pts — Ocasionalmente húmeda' },
+          { pts: 4, text: '4 pts — Raramente húmeda' }
+        ]
+      },
+      {
+        key: 'activity',
+        label: 'Actividad física',
+        options: [
+          { pts: 1, text: '1 pt — Encamado' },
+          { pts: 2, text: '2 pts — En silla' },
+          { pts: 3, text: '3 pts — Camina ocasionalmente' },
+          { pts: 4, text: '4 pts — Camina frecuentemente' }
+        ]
+      },
+      {
+        key: 'mobilityBraden',
+        label: 'Movilidad (cambios posturales autónomos)',
+        options: [
+          { pts: 1, text: '1 pt — Completamente inmóvil' },
+          { pts: 2, text: '2 pts — Muy limitada' },
+          { pts: 3, text: '3 pts — Ligeramente limitada' },
+          { pts: 4, text: '4 pts — Sin limitaciones' }
+        ]
+      },
+      {
+        key: 'nutrition',
+        label: 'Nutrición (reporte: dieta líquida post-hematemesis)',
+        options: [
+          { pts: 1, text: '1 pt — Muy pobre' },
+          { pts: 2, text: '2 pts — Probablemente inadecuada' },
+          { pts: 3, text: '3 pts — Adecuada' },
+          { pts: 4, text: '4 pts — Excelente' }
+        ]
+      },
+      {
+        key: 'friction',
+        label: 'Roce y peligro de lesiones cutáneas',
+        options: [
+          { pts: 1, text: '1 pt — Problema (requiere asistencia máxima / cizalla)' },
+          { pts: 2, text: '2 pts — Problema potencial' },
+          { pts: 3, text: '3 pts — No existe problema aparente' }
+        ]
+      }
+    ];
+
+    // Datos clínicos base precargados exactamente con la información comunicada por familiares
+    function createInitialState() {
+      const todayISO = new Date().toISOString().slice(0, 10);
+      return {
+        activeTab: 'tab-ficha',
+        reportType: 'medico',
+        fields: {
+          patientName: 'Paciente Adulto Mayor (78 años)',
+          patientAge: 78,
+          infoSourceStatus: 'Reporte de Familiares / Pendiente de Verificación Clínica',
+          locationModality: 'Lima, Perú · Atención Domiciliaria (FisioEnCasa)',
+          attendingPhysician: 'Por confirmar con familia / Epicrisis médica',
+          physiotherapist: 'Fisioterapeuta Colegiado — FisioEnCasa',
+          caregiverInfo: 'Familiares / Cuidador principal en domicilio',
+          currentDiet: 'Dieta líquida por indicación médica (tras episodio de hematemesis; inicialmente puré; sin evaluación formal de deglución)',
+          medicalHistory: [
+            '- Hemorragia subaracnoidea (HSA) secundaria a ruptura de aneurisma cerebral.',
+            '- Antecedente de hidrocefalia y colocación de drenaje ventricular externo (DVE).',
+            '- Presencia de tres pequeños infartos cerebrales.',
+            '- Cirugía por pseudoaneurisma femoral derecho.',
+            '- Episodio de hematemesis (vómito con sangre).',
+            '- Diagnóstico reciente de sepsis asociado a infección urinaria (ITU) e inicio de neumonía.',
+            '- Actualmente recibe tratamiento antibiótico y pantoprazol.',
+            '- Presentó episodios de somnolencia y confusión fluctuante.'
+          ].join('\n'),
+          currentMedications: 'Tratamiento antibiótico y pantoprazol (según reporte familiar). Confirmar pauta exacta, antiagregantes/anticoagulantes y fármacos vasoactivos o neurológicos con médico tratante.',
+          neuroFunctionalDescription: [
+            '- Actualmente permanece despierto durante el día.',
+            '- Obedece algunas órdenes sencillas.',
+            '- Reconoce a familiares de manera fluctuante.',
+            '- Presenta episodios de desorientación y respuestas verbales fuera de contexto.',
+            '- Ha comenzado a producir frases más largas.',
+            '- Mueve espontáneamente las cuatro extremidades.',
+            '- Presenta debilidad generalizada y poca participación motora voluntaria ante órdenes.',
+            '- No tiene capacidad suficiente para colaborar en la sedestación.',
+            '- No sostiene adecuadamente el tronco.',
+            '- Conserva algunas actividades funcionales de miembros superiores: puede levantar lentamente una cuchara, llevarla a la boca y limpiarse con una servilleta.'
+          ].join('\n'),
+          feedingAndContinence: [
+            '- Inicialmente recibía alimentos de consistencia tipo puré.',
+            '- Actualmente tiene dieta líquida por indicación médica tras episodio de sangrado digestivo.',
+            '- No se dispone todavía de una evaluación formal de deglución (según familiares puede beber de un vaso, pendiente de validación clínica/fonoaudiológica).',
+            '- Utiliza pañal y no anticipa las necesidades de micción o defecación, pero comunica incomodidad cuando está mojado.'
+          ].join('\n')
+        },
+        vitals: {
+          sbp: 128,
+          dbp: 76,
+          hr: 78,
+          spo2: 95,
+          rr: 18,
+          temp: 36.6,
+          glucose: 108,
+          borg: 2,
+          alertness: 'alerta_fluctuante',
+          o2Notes: 'Pendiente de confirmar si requiere oxígeno suplementario o aire ambiental en visita.'
+        },
+        barthel: {
+          feeding: 5,
+          bathing: 0,
+          grooming: 0,
+          dressing: 0,
+          bowels: 0,
+          bladder: 0,
+          toilet: 0,
+          transfers: 0,
+          mobility: 0,
+          stairs: 0
+        },
+        braden: {
+          sensory: 3,
+          moisture: 2,
+          activity: 1,
+          mobilityBraden: 2,
+          nutrition: 2,
+          friction: 1
+        },
+        evaluation: {
+          trunkControl: 'Pendiente de confirmación presencial. Reporte familiar indica incapacidad para colaborar en sedestación y sostén insuficiente de tronco.',
+          toneAndStrength: 'Pendiente de confirmación presencial. Reporte familiar indica movimiento espontáneo de 4 extremidades, debilidad generalizada, escasa participación voluntaria a órdenes y uso funcional lento de cuchara/servilleta.',
+          respiratoryAndSwallow: 'Pendiente de evaluación formal de deglución y auscultación/mecánica ventilatoria en domicilio tras cuadro de sepsis por ITU e inicio de neumonía.'
+        },
+        plan: {
+          neuroPT: 'Estimulación sensoriomotora suave, movilizaciones pasivas y asistidas en 4 extremidades, facilitación de control cefálico y de tronco progresivo según tolerancia hemodinámica y neurológica, evitando maniobras bruscas en cadera/ingle derecha.',
+          respPT: 'Evaluación del patrón ventilatorio, expansión torácica, higiene bronquial suave y tolerancia al esfuerzo en contexto de neumonía incipiente y antecedente de sepsis, monitorizando SatO₂, FR y disnea de Borg.',
+          medGeriatrics: 'Articular con médico tratante la estabilidad post-sepsis/neumonía, estatus de DVE/HSA, control de sangrado digestivo (hematemesis / pantoprazol), revisión de cirugía de pseudoaneurisma femoral derecho y solicitud de evaluación formal de deglución.',
+          familyCare: 'Educación en cambios posturales programados, higiene y cuidado de piel con pañal, postura segura al recibir dieta líquida y reconocimiento de signos de alarma neurológicos, respiratorios o de sangrado.'
+        },
+        reportMeta: {
+          authorName: 'Fisioterapeuta Colegiado — FisioEnCasa',
+          licenseCode: 'Colegiado / Habilitado',
+          recipient: 'Médico Tratante / Equipo Multidisciplinario',
+          issueDate: todayISO
+        },
+        customReportText: '',
+        soapNotes: [
+          {
+            id: 'soap-init-1',
+            date: todayISO,
+            s: 'Familiares refieren que el paciente (78 años) permanece despierto de día, obedece algunas órdenes sencillas, reconoce de forma fluctuante, produce frases más largas con desorientación ocasional y mueve espontáneamente las 4 extremidades. Alimentación actual en dieta líquida tras hematemesis; usa pañal e indica cuando está mojado.',
+            o: 'Datos iniciales reportados por familia pendientes de confirmación presencial. Signos vitales basales registrados en ficha; no se dispone aún de evaluación formal de deglución.',
+            a: 'Paciente adulto mayor de 78 años con antecedentes neurológicos complejos (HSA por aneurisma roto, hidrocefalia con DVE, 3 infartos cerebrales), cirugía de pseudoaneurisma femoral derecho, antecedente de hematemesis y cuadro reciente de sepsis por ITU e inicio de neumonía. Dependencia funcional severa preliminar (Barthel 5/100; Braden 11/23).',
+            p: 'Realizar valoración fisioterapéutica presencial cautelosa respetando estabilidad clínica y directrices médicas; extremar precauciones con dieta líquida sin evaluación deglutoria formal, región inguinal/femoral derecha y prevención de úlceras por presión.'
+          }
+        ]
+      };
+    }
+
+    let state = createInitialState();
+
+    // Mostrar notificación toast sin usar alert()
+    function showToast(message, isError = false) {
+      const banner = document.getElementById('toast-banner');
+      const inner = document.getElementById('toast-inner');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-text');
+      if (!banner || !inner || !icon || !text) return;
+
+      text.textContent = message;
+      if (isError) {
+        inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium bg-rose-950 text-rose-50 border-rose-700';
+        icon.setAttribute('data-lucide', 'alert-circle');
+        icon.className = 'w-4 h-4 text-rose-400 shrink-0';
+      } else {
+        inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium bg-slate-900 text-white border-slate-700';
+        icon.setAttribute('data-lucide', 'check-circle-2');
+        icon.className = 'w-4 h-4 text-emerald-400 shrink-0';
+      }
+
+      banner.classList.remove('hidden');
+      refreshIcons();
+
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Refrescar iconos Lucide de forma segura
+    function refreshIcons() {
+      try {
+        if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+          lucide.createIcons();
+        }
+      } catch (e) {
+        // Evitar fallos si el CDN de iconos no está disponible sin conexión
+      }
+    }
+
+    // Guardar en localStorage
+    function saveStateToLocal(silent = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const badge = document.getElementById('save-status-badge');
+        if (badge) {
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Guardado local activo';
+        }
+        if (!silent) {
+          showToast('Expediente guardado en este dispositivo.');
+        }
+      } catch (err) {
+        showToast('No se pudo guardar en almacenamiento local.', true);
+      }
+    }
+
+    // Cargar desde localStorage si existe
+    function loadStateFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          const base = createInitialState();
+          state = {
+            ...base,
+            ...parsed,
+            fields: { ...base.fields, ...(parsed.fields || {}) },
+            vitals: { ...base.vitals, ...(parsed.vitals || {}) },
+            barthel: { ...base.barthel, ...(parsed.barthel || {}) },
+            braden: { ...base.braden, ...(parsed.braden || {}) },
+            evaluation: { ...base.evaluation, ...(parsed.evaluation || {}) },
+            plan: { ...base.plan, ...(parsed.plan || {}) },
+            reportMeta: { ...base.reportMeta, ...(parsed.reportMeta || {}) },
+            soapNotes: Array.isArray(parsed.soapNotes) && parsed.soapNotes.length ? parsed.soapNotes : base.soapNotes
+          };
+        }
+      } catch (err) {
+        state = createInitialState();
+      }
+    }
+
+    // Restaurar datos base del paciente
+    function loadBasePatientData() {
+      state = createInitialState();
+      syncUIWithState();
+      saveStateToLocal(false);
+      showToast('Datos base del paciente (78 años) cargados.');
+    }
+
+    // Cambiar pestaña activa
+    function switchTab(tabId) {
+      if (!tabId) return;
+      state.activeTab = tabId;
+
+      const panels = document.querySelectorAll('.tab-panel');
+      panels.forEach((panel) => {
+        if (panel.id === tabId) {
+          panel.classList.remove('hidden');
+        } else {
+          panel.classList.add('hidden');
+        }
+      });
+
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach((btn) => {
+        if (btn.id === 'btn-' + tabId) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      saveStateToLocal(true);
+      refreshIcons();
+    }
+
+    // Abrir generador de informes y actualizar texto
+    function openReportGenerator() {
+      switchTab('tab-informes');
+      generateReportContent(false);
+    }
+
+    // Abrir modal informativo de FisioEnCasa
+    function openFisioWebModal(event) {
+      if (event) event.preventDefault();
+      const modal = document.getElementById('fisio-web-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      refreshIcons();
+    }
+
+    // Cerrar modal informativo de FisioEnCasa
+    function closeFisioWebModal() {
+      const modal = document.getElementById('fisio-web-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Sincronizar todos los inputs con el estado actual
+    function syncUIWithState() {
+      document.querySelectorAll('[data-field]').forEach((el) => {
+        const key = el.getAttribute('data-field');
+        if (key in state.fields) {
+          el.value = state.fields[key];
+        }
+      });
+
+      const verifBadge = document.getElementById('verification-badge-text');
+      if (verifBadge) {
+        verifBadge.textContent = state.fields.infoSourceStatus || 'Reporte de Familiares / Pendiente de Verificación Clínica';
+      }
+
+      document.querySelectorAll('[data-vital]').forEach((el) => {
+        const key = el.getAttribute('data-vital');
+        if (key in state.vitals) {
+          el.value = state.vitals[key];
+        }
+      });
+
+      document.querySelectorAll('[data-eval]').forEach((el) => {
+        const key = el.getAttribute('data-eval');
+        if (key in state.evaluation) {
+          el.value = state.evaluation[key];
+        }
+      });
+
+      document.querySelectorAll('[data-plan]').forEach((el) => {
+        const key = el.getAttribute('data-plan');
+        if (key in state.plan) {
+          el.value = state.plan[key];
+        }
+      });
+
+      document.querySelectorAll('[data-reportmeta]').forEach((el) => {
+        const key = el.getAttribute('data-reportmeta');
+        if (key in state.reportMeta) {
+          el.value = state.reportMeta[key];
+        }
+      });
+
+      const soapDateInput = document.getElementById('soap-date');
+      if (soapDateInput && !soapDateInput.value) {
+        soapDateInput.value = new Date().toISOString().slice(0, 10);
+      }
+
+      renderBarthel();
+      renderBraden();
+      evaluateSafetyTrafficLight();
+      renderClinicalAssistant();
+      renderSoapHistory();
+      updateReportTypeButtons();
+
+      const reportTextarea = document.getElementById('generated-report-text');
+      if (reportTextarea) {
+        if (state.customReportText && state.customReportText.trim().length > 0) {
+          reportTextarea.value = state.customReportText;
+        } else {
+          generateReportContent(false);
+        }
+      }
+
+      switchTab(state.activeTab || 'tab-ficha');
+      refreshIcons();
+    }
+
+    function handleFieldChange() {
+      document.querySelectorAll('[data-field]').forEach((el) => {
+        const key = el.getAttribute('data-field');
+        state.fields[key] = key === 'patientAge' ? (Number(el.value) || 78) : el.value;
+      });
+      const verifBadge = document.getElementById('verification-badge-text');
+      if (verifBadge) {
+        verifBadge.textContent = state.fields.infoSourceStatus;
+      }
+      renderClinicalAssistant();
+      saveStateToLocal(true);
+    }
+
+    function handleVitalChange() {
+      document.querySelectorAll('[data-vital]').forEach((el) => {
+        const key = el.getAttribute('data-vital');
+        if (key === 'alertness' || key === 'o2Notes') {
+          state.vitals[key] = el.value;
+        } else {
+          state.vitals[key] = el.value === '' ? '' : Number(el.value);
+        }
+      });
+      evaluateSafetyTrafficLight();
+      saveStateToLocal(true);
+    }
+
+    function handleEvalChange() {
+      document.querySelectorAll('[data-eval]').forEach((el) => {
+        const key = el.getAttribute('data-eval');
+        state.evaluation[key] = el.value;
+      });
+      saveStateToLocal(true);
+    }
+
+    function handlePlanChange() {
+      document.querySelectorAll('[data-plan]').forEach((el) => {
+        const key = el.getAttribute('data-plan');
+        state.plan[key] = el.value;
+      });
+      saveStateToLocal(true);
+    }
+
+    function handleReportMetaChange() {
+      document.querySelectorAll('[data-reportmeta]').forEach((el) => {
+        const key = el.getAttribute('data-reportmeta');
+        state.reportMeta[key] = el.value;
+      });
+      state.customReportText = '';
+      generateReportContent(false);
+      saveStateToLocal(true);
+    }
+
+    // Renderizar y calcular Índice de Barthel
+    function renderBarthel() {
+      const container = document.getElementById('barthel-items');
+      if (!container) return;
+      container.innerHTML = '';
+
+      let total = 0;
+      BARTHEL_ITEMS.forEach((item) => {
+        const currentVal = Number(state.barthel[item.key] ?? 0);
+        total += currentVal;
+
+        const row = document.createElement('div');
+        row.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 py-1.5 border-b border-slate-100 last:border-b-0';
+
+        const label = document.createElement('span');
+        label.className = 'text-xs font-medium text-slate-700';
+        label.textContent = item.label;
+
+        const select = document.createElement('select');
+        select.className = 'rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white sm:w-64 shrink-0';
+        item.options.forEach((opt) => {
+          const optionEl = document.createElement('option');
+          optionEl.value = opt.pts;
+          optionEl.textContent = opt.text;
+          if (opt.pts === currentVal) optionEl.selected = true;
+          select.appendChild(optionEl);
+        });
+
+        select.addEventListener('change', (e) => {
+          state.barthel[item.key] = Number(e.target.value);
+          renderBarthel();
+          saveStateToLocal(true);
+        });
+
+        row.appendChild(label);
+        row.appendChild(select);
+        container.appendChild(row);
+      });
+
+      let interp = 'Dependencia Total';
+      if (total >= 100) interp = 'Independiente';
+      else if (total >= 60) interp = 'Dependencia Leve / Moderada';
+      else if (total >= 20) interp = 'Dependencia Severa';
+
+      const pill = document.getElementById('barthel-score-pill');
+      const interpEl = document.getElementById('barthel-interpretation');
+      if (pill) pill.textContent = `${total}/100`;
+      if (interpEl) interpEl.textContent = `${total} / 100 pts — ${interp} (Estimación Preliminar)`;
+    }
+
+    // Renderizar y calcular Escala de Braden
+    function renderBraden() {
+      const container = document.getElementById('braden-items');
+      if (!container) return;
+      container.innerHTML = '';
+
+      let total = 0;
+      BRADEN_ITEMS.forEach((item) => {
+        const currentVal = Number(state.braden[item.key] ?? 1);
+        total += currentVal;
+
+        const row = document.createElement('div');
+        row.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 py-1.5 border-b border-slate-100 last:border-b-0';
+
+        const label = document.createElement('span');
+        label.className = 'text-xs font-medium text-slate-700';
+        label.textContent = item.label;
+
+        const select = document.createElement('select');
+        select.className = 'rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white sm:w-64 shrink-0';
+        item.options.forEach((opt) => {
+          const optionEl = document.createElement('option');
+          optionEl.value = opt.pts;
+          optionEl.textContent = opt.text;
+          if (opt.pts === currentVal) optionEl.selected = true;
+          select.appendChild(optionEl);
+        });
+
+        select.addEventListener('change', (e) => {
+          state.braden[item.key] = Number(e.target.value);
+          renderBraden();
+          saveStateToLocal(true);
+        });
+
+        row.appendChild(label);
+        row.appendChild(select);
+        container.appendChild(row);
+      });
+
+      let interp = 'Riesgo Bajo / Sin Riesgo';
+      if (total <= 9) interp = 'Riesgo Muy Alto de UPP';
+      else if (total <= 12) interp = 'Alto Riesgo de Úlcera por Presión';
+      else if (total <= 14) interp = 'Riesgo Moderado de UPP';
+      else if (total <= 18) interp = 'Riesgo Bajo de UPP';
+
+      const pill = document.getElementById('braden-score-pill');
+      const interpEl = document.getElementById('braden-interpretation');
+      if (pill) pill.textContent = `${total}/23`;
+      if (interpEl) interpEl.textContent = `${total} / 23 pts — ${interp} (Preliminar)`;
+    }
+
+    // Semáforo clínico automático
+    function evaluateSafetyTrafficLight() {
+      const v = state.vitals;
+      const reasons = [];
+      let level = 'green';
+
+      const sbp = Number(v.sbp);
+      const dbp = Number(v.dbp);
+      const hr = Number(v.hr);
+      const spo2 = Number(v.spo2);
+      const rr = Number(v.rr);
+      const temp = Number(v.temp);
+      const borg = Number(v.borg);
+
+      if (v.alertness === 'somnoliento_nuevo' || v.alertness === 'agitacion_severa') {
+        level = 'red';
+        reasons.push('Alteración aguda del estado de alerta o déficit neurológico reportado: diferir movilización activa y contactar al médico tratante.');
+      }
+      if (!Number.isNaN(spo2) && v.spo2 !== '' && spo2 < 90) {
+        level = 'red';
+        reasons.push(`Saturación de O₂ baja (${spo2}%): riesgo respiratorio en contexto de neumonía/sepsis.`);
+      }
+      if ((!Number.isNaN(sbp) && v.sbp !== '' && (sbp >= 180 || sbp < 90)) || (!Number.isNaN(dbp) && v.dbp !== '' && dbp >= 110)) {
+        level = 'red';
+        reasons.push(`Presión arterial fuera de rango seguro (${sbp}/${dbp} mmHg).`);
+      }
+      if (!Number.isNaN(hr) && v.hr !== '' && (hr > 120 || hr < 45)) {
+        level = 'red';
+        reasons.push(`Frecuencia cardíaca fuera de rango (${hr} lpm).`);
+      }
+      if (!Number.isNaN(temp) && v.temp !== '' && temp >= 38.0) {
+        level = 'red';
+        reasons.push(`Fiebre (${temp} °C): posible recrudecimiento infeccioso (sepsis/ITU/neumonía).`);
+      }
+
+      if (level !== 'red') {
+        if (v.alertness === 'alerta_fluctuante') {
+          level = 'yellow';
+          reasons.push('Confusión/desorientación fluctuante descrita por familia: trabajar en sesiones breves, con supervisión estrecha y reorientación.');
+        }
+        if (!Number.isNaN(spo2) && v.spo2 !== '' && spo2 >= 90 && spo2 < 94) {
+          level = 'yellow';
+          reasons.push(`Saturación limítrofe (${spo2}%): vigilar tolerancia respiratoria y disnea.`);
+        }
+        if (!Number.isNaN(rr) && v.rr !== '' && rr > 22) {
+          level = 'yellow';
+          reasons.push(`Taquipnea leve (${rr} rpm): dosificar cargas y evitar fatiga.`);
+        }
+        if (!Number.isNaN(borg) && v.borg !== '' && borg >= 4) {
+          level = 'yellow';
+          reasons.push(`Disnea moderada o mayor en escala Borg (${borg}/10).`);
+        }
+        reasons.push('Precaución basal obligatoria: dieta líquida sin evaluación formal de deglución, antecedente de HSA/DVE/hematemesis y cirugía por pseudoaneurisma femoral derecho.');
+      }
+
+      const card = document.getElementById('safety-traffic-card');
+      const iconBox = document.getElementById('safety-icon-box');
+      const icon = document.getElementById('safety-icon');
+      const badge = document.getElementById('safety-level-badge');
+      const title = document.getElementById('safety-title');
+      const summary = document.getElementById('safety-summary');
+      const list = document.getElementById('safety-reasons');
+
+      if (!card || !iconBox || !badge || !title || !summary || !list) return;
+
+      if (level === 'red') {
+        card.className = 'rounded-2xl border p-5 sm:p-6 transition print-card bg-rose-50 border-rose-300';
+        iconBox.className = 'w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0';
+        if (icon) icon.setAttribute('data-lucide', 'shield-alert');
+        badge.className = 'inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-200 text-rose-950 mb-1';
+        badge.textContent = 'ROJO — PRECAUCIÓN MAYOR / SUSPENDER CARGA ACTIVA';
+        title.textContent = 'Parámetros críticos o bandera roja clínica detectada';
+        summary.textContent = 'No progresar ejercicios activos; informar de inmediato al médico tratante y priorizar seguridad.';
+      } else if (level === 'yellow') {
+        card.className = 'rounded-2xl border p-5 sm:p-6 transition print-card bg-amber-50 border-amber-300';
+        iconBox.className = 'w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0';
+        if (icon) icon.setAttribute('data-lucide', 'alert-triangle');
+        badge.className = 'inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 mb-1';
+        badge.textContent = 'AMARILLO — EVALUACIÓN CAUTELOSA Y MONITORIZADA';
+        title.textContent = 'Requiere vigilancia estrecha, pausas frecuentes y validación médica';
+        summary.textContent = 'Adecuada para valoración fisioterapéutica gradual con control continuo de vitales, estado mental y seguridad deglutoria.';
+      } else {
+        card.className = 'rounded-2xl border p-5 sm:p-6 transition print-card bg-emerald-50 border-emerald-300';
+        iconBox.className = 'w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0';
+        if (icon) icon.setAttribute('data-lucide', 'shield-check');
+        badge.className = 'inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-950 mb-1';
+        badge.textContent = 'VERDE — ESTABILIDAD CLÍNICA INICIAL';
+        title.textContent = 'Constantes vitales dentro de rango para valoración cautelosa';
+        summary.textContent = 'Mantener supervisión por antecedentes neurológicos, infecciosos y dieta líquida sin evaluación formal de deglución.';
+      }
+
+      list.innerHTML = '';
+      reasons.forEach((r) => {
+        const li = document.createElement('li');
+        li.textContent = r;
+        list.appendChild(li);
+      });
+
+      refreshIcons();
+    }
+
+    // Asistente clínico contextual para el caso
+    function renderClinicalAssistant() {
+      const container = document.getElementById('clinical-assistant-alerts');
+      if (!container) return;
+
+      const alerts = [
+        {
+          title: 'Dieta Líquida sin Evaluación de Deglución',
+          body: 'Tras hematemesis recibe dieta líquida sin evaluación deglutoria formal. Evitar administrar líquidos o alimentos durante maniobras físicas y coordinar evaluación formal de deglución.',
+          tone: 'border-amber-200 bg-amber-50 text-amber-950'
+        },
+        {
+          title: 'Cirugía por Pseudoaneurisma Femoral Derecho',
+          body: 'Extremar precaución en flexión forzada de cadera derecha, cizallamiento o compresión directa en región inguinal/femoral derecha; confirmar indicaciones vasculares.',
+          tone: 'border-rose-200 bg-rose-50 text-rose-950'
+        },
+        {
+          title: 'HSA, DVE, 3 Infartos, Sepsis por ITU y Neumonía',
+          body: 'Vigilar cambios súbitos de alerta, cefalea/agitación, disnea, desaturación o fiebre. Dosificar sesiones y respetar antibioticoterapia y pantoprazol.',
+          tone: 'border-sky-200 bg-sky-50 text-sky-950'
+        },
+        {
+          title: 'Tronco sin Sostén y Uso de Pañal',
+          body: 'Asegurar apoyo postural seguro sin dejar al paciente sin soporte en sedestación y mantener cambios posturales y cuidado de piel ante humedad por pañal.',
+          tone: 'border-slate-200 bg-slate-50 text-slate-900'
+        }
+      ];
+
+      container.innerHTML = '';
+      alerts.forEach((a) => {
+        const div = document.createElement('div');
+        div.className = `p-3.5 rounded-xl border ${a.tone}`;
+        div.innerHTML = `<p class="font-bold text-xs sm:text-sm mb-1">${a.title}</p><p class="text-xs leading-relaxed">${a.body}</p>`;
+        container.appendChild(div);
+      });
+    }
+
+    // Agregar nota SOAP
+    function addSoapNote() {
+      const dateEl = document.getElementById('soap-date');
+      const sEl = document.getElementById('soap-s');
+      const oEl = document.getElementById('soap-o');
+      const aEl = document.getElementById('soap-a');
+      const pEl = document.getElementById('soap-p');
+
+      const s = (sEl?.value || '').trim();
+      const o = (oEl?.value || '').trim();
+      const a = (aEl?.value || '').trim();
+      const p = (pEl?.value || '').trim();
+
+      if (!s && !o && !a && !p) {
+        showToast('Completa al menos un campo de la nota SOAP antes de guardar.', true);
+        return;
+      }
+
+      const newNote = {
+        id: 'soap-' + Date.now(),
+        date: dateEl?.value || new Date().toISOString().slice(0, 10),
+        s: s || 'Sin registro subjetivo adicional.',
+        o: o || 'Sin registro objetivo adicional.',
+        a: a || 'Sin análisis adicional.',
+        p: p || 'Sin plan adicional.'
+      };
+
+      state.soapNotes.unshift(newNote);
+      if (sEl) sEl.value = '';
+      if (oEl) oEl.value = '';
+      if (aEl) aEl.value = '';
+      if (pEl) pEl.value = '';
+
+      state.customReportText = '';
+      renderSoapHistory();
+      generateReportContent(false);
+      saveStateToLocal(false);
+    }
+
+    // Eliminar nota SOAP
+    function deleteSoapNote(noteId) {
+      state.soapNotes = state.soapNotes.filter((n) => n.id !== noteId);
+      renderSoapHistory();
+      saveStateToLocal(true);
+      showToast('Nota SOAP eliminada.');
+    }
+
+    // Renderizar historial SOAP
+    function renderSoapHistory() {
+      const container = document.getElementById('soap-history-container');
+      if (!container) return;
+
+      container.innerHTML = '';
+      if (!state.soapNotes.length) {
+        container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-5 text-xs sm:text-sm text-slate-500">Aún no hay sesiones registradas.</div>';
+        return;
+      }
+
+      state.soapNotes.forEach((note, idx) => {
+        const sessionNum = state.soapNotes.length - idx;
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs print-card space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold">Sesión #${sessionNum}</span>
+              <span class="text-xs font-semibold text-slate-600">${note.date}</span>
+            </div>
+            <button type="button" onclick="deleteSoapNote('${note.id}')" class="text-xs text-rose-600 hover:underline no-print">Eliminar</button>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-800"><strong class="text-slate-900">S:</strong> ${note.s}</p>
+          <p class="text-xs sm:text-sm text-slate-800"><strong class="text-slate-900">O:</strong> ${note.o}</p>
+          <p class="text-xs sm:text-sm text-slate-800"><strong class="text-slate-900">A:</strong> ${note.a}</p>
+          <p class="text-xs sm:text-sm text-slate-800"><strong class="text-slate-900">P:</strong> ${note.p}</p>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Seleccionar tipo de informe
+    function setReportType(type) {
+      state.reportType = type;
+      state.customReportText = '';
+      updateReportTypeButtons();
+      generateReportContent(false);
+      saveStateToLocal(true);
+    }
+
+    function updateReportTypeButtons() {
+      const types = ['medico', 'familia', 'whatsapp'];
+      types.forEach((t) => {
+        const btn = document.getElementById('rep-btn-' + t);
+        if (!btn) return;
+        if (state.reportType === t) {
+          btn.className = 'px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 text-white transition';
+        } else {
+          btn.className = 'px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        }
+      });
+    }
+
+    // Generar contenido automático según tipo de informe
+    function generateReportContent(forceOverwrite = true) {
+      const textarea = document.getElementById('generated-report-text');
+      if (!textarea) return;
+
+      if (!forceOverwrite && state.customReportText && state.customReportText.trim().length > 0) {
+        textarea.value = state.customReportText;
+        return;
+      }
+
+      const barthelTotal = Object.values(state.barthel).reduce((acc, val) => acc + Number(val || 0), 0);
+      const bradenTotal = Object.values(state.braden).reduce((acc, val) => acc + Number(val || 0), 0);
+      const latestSoap = state.soapNotes[0] || null;
+      const meta = state.reportMeta;
+      const f = state.fields;
+      const v = state.vitals;
+
+      let output = '';
+
+      if (state.reportType === 'medico') {
+        output = [
+          `INFORME CLÍNICO DE FISIOTERAPIA Y NEURORREHABILITACIÓN`,
+          `Fecha de emisión: ${meta.issueDate}`,
+          `Dirigido a: ${meta.recipient}`,
+          `Elaborado por: ${meta.authorName} (${meta.licenseCode})`,
+          `------------------------------------------------------------`,
+          `PACIENTE: ${f.patientName} | Edad: ${f.patientAge} años | Modalidad: ${f.locationModality}`,
+          `FUENTE DE DATOS INICIALES: ${f.infoSourceStatus}`,
+          `AVISO: Los datos iniciales proceden de información proporcionada por familiares y no constituyen hallazgos confirmados de evaluación fisioterapéutica hasta su verificación presencial.`,
+          ``,
+          `1. ANTECEDENTES Y EVOLUCIÓN CLÍNICA REPORTADA:`,
+          f.medicalHistory,
+          `Medicación reportada: ${f.currentMedications}`,
+          ``,
+          `2. ESTADO NEUROLÓGICO, FUNCIONAL Y ALIMENTACIÓN DESCRITOS:`,
+          f.neuroFunctionalDescription,
+          f.feedingAndContinence,
+          ``,
+          `3. CONSTANTES VITALES Y ESCALAS PRELIMINARES:`,
+          `- PA: ${v.sbp}/${v.dbp} mmHg | FC: ${v.hr} lpm | SatO2: ${v.spo2}% | FR: ${v.rr} rpm | Temp: ${v.temp} °C | Glucemia: ${v.glucose} mg/dL | Borg: ${v.borg}/10`,
+          `- Índice de Barthel (estimación preliminar): ${barthelTotal}/100 pts`,
+          `- Escala de Braden (estimación preliminar): ${bradenTotal}/23 pts`,
+          ``,
+          `4. PLAN Y PRECAUCIONES:`,
+          `- Fisioterapia Neurológica: ${state.plan.neuroPT}`,
+          `- Fisioterapia Respiratoria: ${state.plan.respPT}`,
+          `- Coordinación Médica / Geriátrica: ${state.plan.medGeriatrics}`,
+          latestSoap ? `\nÚltima sesión SOAP (${latestSoap.date}): A: ${latestSoap.a} | P: ${latestSoap.p}` : ''
+        ].filter(Boolean).join('\n');
+      } else if (state.reportType === 'familia') {
+        output = [
+          `INFORME ORIENTATIVO PARA FAMILIARES — FISIOENCASA`,
+          `Fecha: ${meta.issueDate}`,
+          `Paciente: ${f.patientName} (${f.patientAge} años)`,
+          `------------------------------------------------------------`,
+          `Apreciada familia:`,
+          `Compartimos el resumen clínico y las pautas de cuidado para acompañar al paciente de manera segura en casa, respetando siempre las indicaciones de su médico tratante.`,
+          ``,
+          `• Estado descrito y enfoque actual: Los datos iniciales provienen de lo comunicado por ustedes y se irán confirmando paso a paso durante la evaluación presencial. Se mantiene vigilancia por sus antecedentes neurológicos, cirugía de pseudoaneurisma femoral derecho, sangrado digestivo previo y cuadro reciente de infección/neumonía.`,
+          `• Alimentación e hidratación: Actualmente recibe dieta líquida tras episodio de hematemesis y aún no cuenta con evaluación formal de deglución. extremar la calma, postura segura y supervisión estricta, consultando con su médico tratante antes de modificar consistencias.`,
+          `• Postura, piel y pañal: Como aún no sostiene el tronco ni colabora en sedestación de forma autónoma y utiliza pañal, son fundamentales los cambios de postura programados y el aseo oportuno para proteger su piel (escala Braden preliminar: ${bradenTotal}/23).`,
+          `• Signos de alarma: Avisar de inmediato al médico o emergencia ante fiebre, dificultad para respirar o baja saturación, mayor somnolencia/confusión repentina o cualquier signo de sangrado.`,
+          ``,
+          `Atentamente,`,
+          `${meta.authorName}`
+        ].join('\n');
+      } else {
+        output = [
+          `*RESUMEN CLÍNICO — FISIOENCASA (${meta.issueDate})*`,
+          `• *Paciente:* ${f.patientName}, ${f.patientAge} años`,
+          `• *Fuente:* ${f.infoSourceStatus} (pendiente de confirmación presencial)`,
+          `• *Antecedentes clave:* HSA por aneurisma, hidrocefalia con DVE, 3 infartos cerebrales, cirugía pseudoaneurisma femoral derecho, hematemesis, sepsis ITU e inicio de neumonía; en antibiótico y pantoprazol.`,
+          `• *Funcional/Dieta:* Despierto de día, órdenes sencillas, fluctuación cognitiva; mueve 4 extremidades, sin sostén de tronco ni sedestación colaboradora; cuchara/servilleta lenta; dieta líquida sin evaluación deglutoria formal; usa pañal.`,
+          `• *Vitales/Escalas:* PA ${v.sbp}/${v.dbp} | FC ${v.hr} | SatO2 ${v.spo2}% | FR ${v.rr} | T° ${v.temp} | Barthel ~${barthelTotal}/100 | Braden ~${bradenTotal}/23`,
+          `• *Plan:* Valoración fisioterapéutica cautelosa, control respiratorio/neurológico, cuidado de piel/postura y coordinación médica.`
+        ].join('\n');
+      }
+
+      textarea.value = output;
+      state.customReportText = output;
+    }
+
+    // Copiar texto del informe usando fallback compatible con iFrames/móviles
+    function copyReportText() {
+      const textarea = document.getElementById('generated-report-text');
+      if (!textarea) return;
+      state.customReportText = textarea.value;
+
+      try {
+        textarea.focus();
+        textarea.select();
+        const ok = document.execCommand('copy');
+        if (ok) {
+          showToast('Informe copiado al portapapeles.');
+          return;
+        }
+      } catch (e) {
+        // Continuar al siguiente intento
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textarea.value)
+          .then(() => showToast('Informe copiado al portapapeles.'))
+          .catch(() => showToast('Selecciona el texto y usa Copiar en tu dispositivo.', true));
+      } else {
+        showToast('Selecciona el texto y usa Copiar en tu dispositivo.', true);
+      }
+    }
+
+    // Descargar informe en formato .TXT o .DOC
+    function downloadReportFile(ext) {
+      const textarea = document.getElementById('generated-report-text');
+      if (!textarea) return;
+      const content = textarea.value;
+      const mime = ext === 'doc' ? 'application/msword;charset=utf-8' : 'text/plain;charset=utf-8';
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `informe-neuro-78a-${state.reportType}-${state.reportMeta.issueDate || 'hoy'}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Informe descargado (.${ext.toUpperCase()}).`);
+    }
+
+    // Exportar expediente completo en JSON para transferir entre PC e iPhone
+    function exportJSON() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `expediente-fisioencasa-78a-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON exportado.');
+    }
+
+    // Importar expediente JSON
+    function importJSON(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object') {
+            showToast('Archivo JSON inválido.', true);
+            return;
+          }
+          const base = createInitialState();
+          state = {
+            ...base,
+            ...parsed,
+            fields: { ...base.fields, ...(parsed.fields || {}) },
+            vitals: { ...base.vitals, ...(parsed.vitals || {}) },
+            barthel: { ...base.barthel, ...(parsed.barthel || {}) },
+            braden: { ...base.braden, ...(parsed.braden || {}) },
+            evaluation: { ...base.evaluation, ...(parsed.evaluation || {}) },
+            plan: { ...base.plan, ...(parsed.plan || {}) },
+            reportMeta: { ...base.reportMeta, ...(parsed.reportMeta || {}) },
+            soapNotes: Array.isArray(parsed.soapNotes) && parsed.soapNotes.length ? parsed.soapNotes : base.soapNotes
+          };
+          syncUIWithState();
+          saveStateToLocal(false);
+          showToast('Expediente importado correctamente.');
+        } catch (err) {
+          showToast('Error al leer el archivo JSON.', true);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Descargar el archivo index.html actual para desplegar en Vercel
+    function downloadStandaloneHTML() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Archivo index.html listo para subir a Vercel.');
+    }
+
+    // Escuchar ediciones manuales en el área de informe
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStateFromLocal();
+      syncUIWithState();
+
+      const reportTextarea = document.getElementById('generated-report-text');
+      if (reportTextarea) {
+        reportTextarea.addEventListener('input', () => {
+          state.customReportText = reportTextarea.value;
+          saveStateToLocal(true);
+        });
+      }
+    });
+  </script>
+</body>
+</html>
